@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#101010" />
+  <title>Cámara PWA</title>
+  <link rel="manifest" href="./manifest.json">
+  <style>
+/* Reset y estilos base */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  /* Nuevo esquema turquesa + morado, modo profundo */
+  background: radial-gradient(1000px 600px at 10% 10%, #0f0422 0%, #1b0333 30%, #0a1924 100%);
+  min-height: 100vh;
+  color: #e6f9f7;
+  padding: 0;
+}
+
+.main-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.container {
+  /* Tarjeta central: cristal semitransparente en morado con borde turquesa */
+  background: linear-gradient(180deg, rgba(40,6,50,0.55), rgba(18,6,40,0.45));
+  backdrop-filter: blur(6px) saturate(120%);
+  border-radius: 20px;
+  padding: 30px;
+  box-shadow: 0 30px 80px rgba(10, 6, 30, 0.7);
+  max-width: 640px;
+  width: 100%;
+  border: 1px solid rgba(120,60,180,0.08);
+}
+
+h1 {
+  text-align: center;
+  color: #e9f9f7;
+  margin-bottom: 18px;
+  font-size: 28px;
+  letter-spacing: 0.4px;
+  font-weight: 700;
+  text-shadow: 0 4px 20px rgba(60,10,90,0.12);
+}
+
+h2 {
+  text-align: center;
+  color: #dfeaff;
+  margin-bottom: 16px;
+  font-size: 18px;
+  letter-spacing: 0.2px;
+  font-weight: 600;
+}
+
+/* Botones - más compactos y redondeados */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  margin: 6px 4px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-transform: none;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 12px rgba(6, 8, 20, 0.35);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #6b3be6 0%, #7a4bff 100%);
+  color: #fff;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(120,60,220,0.18);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #0fd1c6 0%, #37e6d8 100%);
+  color: #061b19;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.03);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(40,220,200,0.12);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #23c9b6 0%, #18e6d6 100%);
+  color: #051615;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+
+.btn-success:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 22px rgba(20,200,170,0.14);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #7a2fa8 0%, #5a1f8a 100%);
+  color: #fff;
+  font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.02);
+}
+
+.btn-danger:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 20px rgba(100,50,140,0.12);
+}
+
+/* Contenedor de la cámara */
+.camera-container {
+  margin: 16px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(40,6,50,0.28), rgba(10,6,30,0.18));
+  border: 1px solid rgba(120,60,180,0.06);
+  box-shadow: 0 14px 36px rgba(6,8,20,0.55);
+}
+
+.video {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: linear-gradient(90deg,#120432, #062c36);
+  min-height: 300px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Contenedor de la foto capturada */
+.photo-container {
+  margin: 20px 0;
+  text-align: center;
+  animation: slideIn 0.25s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.captured-photo {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 2px solid #3a3a3a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  margin-bottom: 20px;
+  display: block;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.photo-actions .btn {
+  margin: 0;
+}
+
+/* Galería de fotos - diseño diferente con colores turquesa/morado */
+.gallery-section {
+  background: linear-gradient(135deg, rgba(6,50,70,0.35) 0%, rgba(50,6,70,0.28) 100%);
+  margin: 20px 0 0 0;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(15,210,198,0.08);
+  box-shadow: 0 12px 36px rgba(6,8,20,0.5);
+  position: relative;
+}
+
+.gallery-section h2 {
+  margin-bottom: 16px;
+}
+
+.photo-gallery {
+  display: flex;
+  overflow-x: auto;
+  gap: 12px;
+  padding: 10px 0;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.photo-gallery::-webkit-scrollbar {
+  height: 6px;
+}
+
+.photo-gallery::-webkit-scrollbar-track {
+  background: rgba(15,210,198,0.04);
+  border-radius: 8px;
+}
+
+.photo-gallery::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg,#6b3be6,#0fd1c6);
+  border-radius: 8px;
+}
+
+.photo-gallery::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg,#7a4bff,#37e6d8);
+}
+
+.photo-item {
+  flex: 0 0 auto;
+  position: relative;
+  width: 130px;
+  height: 130px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(6,12,18,0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  border: 2px solid rgba(15,210,198,0.08);
+}
+
+.photo-item:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 14px 38px rgba(90,40,160,0.18);
+  border-color: rgba(120,80,220,0.22);
+}
+
+.photo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(1.05) contrast(1.02);
+}
+
+.photo-item button {
+  position: absolute;
+  border: none;
+  color: white;
+  font-size: 18px;
+  padding: 6px 10px;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  opacity: 0;
+  font-weight: bold;
+}
+
+.photo-item:hover button {
+  opacity: 1;
+}
+
+.delete-photo-btn {
+  display: none; /* removida la opción de borrar desde UI */
+}
+
+.download-photo-btn {
+  bottom: 6px;
+  right: 6px;
+  background: rgba(80, 80, 80, 0.9) !important;
+}
+
+.download-photo-btn:hover {
+  background: rgba(120, 120, 120, 1) !important;
+  transform: scale(1.1);
+}
+
+.photo-count {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: linear-gradient(135deg,#6b3be6,#0fd1c6);
+  color: #0a0810;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12px;
+  box-shadow: 0 6px 16px rgba(40,10,80,0.25);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #fa709a 0%, #fa709a 100%);
+  color: #000;
+  font-weight: 700;
+}
+
+.btn-danger:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(250, 112, 154, 0.4);
+}
+
+/* Mensajes */
+.message {
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  min-height: 20px;
+  display: none;
+}
+
+.message.show {
+  display: block;
+}
+
+.message.error {
+  background: rgba(80, 20, 20, 0.3);
+  color: #ff8888;
+  border: 1px solid #664444;
+}
+
+.message.success {
+  background: rgba(20, 80, 20, 0.3);
+  color: #88ff88;
+  border: 1px solid #446644;
+}
+
+.message.info {
+  background: rgba(20, 20, 80, 0.3);
+  color: #8888ff;
+  border: 1px solid #444466;
+}
+
+/* Responsive para tablets (768px) */
+@media (max-width: 768px) {
+  .main-wrapper {
+    padding: 15px;
+  }
+
+  .container {
+    padding: 25px;
+    border-radius: 16px;
+  }
+
+  h1 {
+    font-size: 28px;
+    margin-bottom: 25px;
+  }
+
+  h2 {
+    font-size: 20px;
+    margin-bottom: 15px;
+  }
+
+  .btn {
+    padding: 12px 18px;
+    font-size: 15px;
+    margin: 8px 0;
+  }
+
+  .gallery-section {
+    padding: 25px;
+    margin: 25px 0 0 0;
+  }
+
+  .photo-item {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+/* Responsive para dispositivos móviles (480px) */
+@media (max-width: 480px) {
+  .main-wrapper {
+    padding: 12px;
+    min-height: 100vh;
+  }
+
+  .container {
+    padding: 20px;
+    border-radius: 16px;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+
+  .btn {
+    padding: 12px 16px;
+    font-size: 14px;
+    margin: 8px 0;
+    border-radius: 10px;
+  }
+
+  .video {
+    min-height: 250px;
+  }
+
+  .camera-container {
+    margin: 15px 0;
+    border: 2px solid #3a3a3a;
+  }
+
+  .photo-container {
+    margin: 15px 0;
+  }
+
+  .captured-photo {
+    margin-bottom: 15px;
+    border-width: 2px;
+  }
+
+  .photo-actions {
+    gap: 10px;
+  }
+
+  .gallery-section {
+    padding: 20px;
+    margin: 20px 0 0 0;
+    border-top: 2px solid #3a3a3a;
+  }
+
+  .photo-gallery {
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .photo-item {
+    width: 100px;
+    height: 100px;
+    border-radius: 10px;
+    border: 2px solid #3a3a3a;
+  }
+
+  .photo-item button {
+    font-size: 16px;
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  .message {
+    font-size: 13px;
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 15px;
+  }
+}
+
+/* Responsive extra small (360px) */
+@media (max-width: 360px) {
+  .main-wrapper {
+    padding: 10px;
+  }
+
+  .container {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 22px;
+    margin-bottom: 18px;
+  }
+
+  .btn {
+    padding: 11px 14px;
+    font-size: 13px;
+  }
+
+  .photo-item {
+    width: 90px;
+    height: 90px;
+  }
+
+  .gallery-section {
+    padding: 15px;
+  }
+}
+  </style>
+</head>
+<body>
+  <div class="main-wrapper">
+    <div class="container">
+      <h1>Cámara</h1>
+
+      <button id="openCamera" class="btn btn-primary">Abrir Cámara</button>
+      <button id="switchCamera" class="btn btn-secondary" style="display:none;">Cambiar Cámara</button>
+
+      <div id="cameraContainer" class="camera-container" style="display:none;">
+        <video id="video" class="video" autoplay playsinline muted></video>
+        <div style="padding: 12px; display:flex; gap:10px; justify-content:center;">
+          <button id="takePhoto" class="btn btn-success">Tomar Foto</button>
+        </div>
+      </div>
+
+      <!-- La vista previa individual se quitó: las fotos se envían directamente a la galería -->
+
+      <div class="gallery-section" id="gallerySection" style="display:none; position:relative;">
+        <h2>Galería</h2>
+        <!-- contador pequeño en la esquina -->
+        <div id="photoCount" class="photo-count">0</div>
+        <div id="photoGallery" class="photo-gallery"></div>
+      </div>
+
+      <div id="message" class="message"></div>
+
+      <!-- Canvas oculto para capturar frame -->
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+  <script>
+    // Registro del service worker (si soportado)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then(function(reg){
+        console.log('ServiceWorker registrado:', reg.scope);
+      }).catch(function(err){
+        console.warn('Error registrando ServiceWorker:', err);
+      });
+    }
+  </script>
+</body>
+</html>
